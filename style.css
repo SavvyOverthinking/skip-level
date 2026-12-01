@@ -1,0 +1,50 @@
+/* VOICE: an arcade cabinet Facilities requisitioned in 1994: goofy, loud, a little too beige
+   IDEA: a cabinet built from office equipment, with a badge reader where the coin door should be
+   PICTURE: the CRT screen, as big as the viewport allows, set in beige plastic
+   COLOUR and TYPE: office beige and putty, charcoal bezel, highlighter yellow and alarm red; Silkscreen pixel type
+   LAYOUT: cabinet centred, marquee over the screen, control deck under it, a three-column manual below; stacks on phones */
+:root{color-scheme:dark;--room:#14161b;--beige:#d8ccb0;--beige3:#a89a78;--hi:#f5e663;--red:#e5383b;--text:#ece6d6;--dim:#bdb7a7}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--room)}
+body{margin:0;min-height:100svh;color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+  background:radial-gradient(80% 60% at 50% 0%,#2a2f3b 0%,#171a21 55%,#101217 100%)}
+.room{max-width:1180px;margin:0 auto;padding:clamp(10px,2.5vw,28px) max(3vw,10px) 40px;display:flex;flex-direction:column;align-items:center;gap:22px}
+.cab{width:min(100%,max(320px,calc((100vh - 236px)*1.3333 + 64px)));width:min(100%,max(320px,calc((100svh - 236px)*1.3333 + 64px)));
+  background:linear-gradient(90deg,var(--beige3),var(--beige) 7%,var(--beige) 93%,var(--beige3));border-radius:18px 18px 12px 12px;padding:0 clamp(10px,2.4vw,26px) 14px;
+  box-shadow:0 30px 60px -20px #000,inset 0 2px 0 #efe6cf,inset 0 -3px 0 #8f8262}
+.marquee{position:relative;top:-6px;margin:0 -4px;padding:12px 10px 10px;text-align:center;background:linear-gradient(#fffbea,#f1e4bd);border-radius:14px 14px 4px 4px;
+  box-shadow:inset 0 0 0 3px #b7a98a,0 0 34px rgba(255,240,180,.32),inset 0 -6px 12px rgba(0,0,0,.06)}
+.logo{margin:0;font:700 clamp(28px,6vw,52px)/1 "Silkscreen",ui-monospace,monospace;color:var(--red);text-shadow:3px 3px 0 #1b1b26}
+.tag{margin:4px 0 0;font:400 clamp(13px,2vw,16px)/1.2 "Silkscreen",ui-monospace,monospace;color:#4a4436}
+.bezel{background:#1b1b22;border-radius:12px;padding:clamp(8px,1.8vw,18px);box-shadow:inset 0 0 0 2px #2f2f38,inset 0 6px 14px rgba(0,0,0,.6)}
+.screen{position:relative;aspect-ratio:4/3;background:#000;border-radius:14px/18px;overflow:hidden;box-shadow:0 0 0 2px #050507}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;touch-action:none}
+.screen:fullscreen{border-radius:0}
+.deck{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;background:linear-gradient(#cfc2a3,#bfb190);border-radius:10px;
+  box-shadow:inset 0 2px 0 #e6dcc3,inset 0 -2px 0 #9d8f6d}
+.reader{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#2c2c33;border-radius:8px;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.reader .slot{width:46px;height:6px;border-radius:3px;background:#0b0b0e;box-shadow:inset 0 1px 2px #000}
+.led{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+.led[data-on="true"]{background:#2bb24c;box-shadow:0 0 8px #2bb24c}
+.rlabel{font:400 13px/1 "Silkscreen",ui-monospace,monospace;color:#c9c3b3}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.ab{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 6px;border:0;border-radius:22px;background:#2c2c33;color:var(--text);
+  font:400 14px/1 "Silkscreen",ui-monospace,monospace;cursor:pointer;box-shadow:0 3px 0 #111,inset 0 1px 0 #44444e}
+.ab i{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a7a86,#3a3a44 60%,#26262e);box-shadow:0 2px 0 #0d0d10,inset 0 -2px 3px rgba(0,0,0,.4)}
+.ab.red i{background:radial-gradient(circle at 35% 30%,#ff8a8a,var(--red) 55%,#a4161a)}
+.ab[aria-pressed="true"] i{background:radial-gradient(circle at 35% 30%,#fff3b0,var(--hi) 55%,#b3a425)}
+.ab:hover{background:#383842}
+.ab:active{transform:translateY(2px);box-shadow:0 1px 0 #111}
+.ab:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
+.manual{width:min(100%,980px);background:#1d2029;border:1px solid #2d3140;border-radius:14px;padding:clamp(16px,3vw,28px)}
+.manual h2{margin:0 0 12px;font:700 22px/1.1 "Silkscreen",ui-monospace,monospace;color:var(--hi)}
+.manual h3{margin:0 0 4px;font:400 16px/1.2 "Silkscreen",ui-monospace,monospace;color:#ffffff}
+.manual p{margin:0 0 10px;color:var(--dim);max-width:62ch}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.keys{line-height:2.2}
+kbd{display:inline-block;min-width:24px;padding:2px 6px;border-radius:5px;background:#2c303d;border:1px solid #444a5c;border-bottom-width:3px;color:#ffffff;font:13px/1.2 ui-monospace,monospace;text-align:center}
+.small{font-size:14px;margin-top:6px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.deck{justify-content:center}.reader{display:none}.ab{padding:0 12px 0 6px}.cab{border-radius:14px}}
+@media(prefers-reduced-motion:reduce){.ab:active{transform:none}}

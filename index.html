@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skip Level</title>
+<meta name="description" content="Skip Level: an arcade game about climbing the org chart. Hop every box, ask the boss, get promoted.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 0h2v6H5zM9 0h2v6H9z' fill='%232f6fdb'/%3E%3Crect x='3' y='5' width='10' height='11' rx='1' fill='%23f5e663'/%3E%3Crect x='5' y='8' width='6' height='3' fill='%231b1b26'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="room">
+  <div class="cab">
+    <header class="marquee">
+      <h1 class="logo">Skip Level</h1>
+      <p class="tag">Climb the org chart</p>
+    </header>
+    <div class="bezel">
+      <div class="screen" id="screen">
+        <canvas id="crt" role="img" aria-label="Skip Level game screen"></canvas>
+      </div>
+    </div>
+    <div class="deck">
+      <div class="reader" aria-hidden="true"><span class="slot"></span><span class="led" id="led"></span><span class="rlabel">Insert badge</span></div>
+      <div class="btns">
+        <button id="btn-start" class="ab red" type="button"><i></i><span>Start</span></button>
+        <button id="btn-sound" class="ab" type="button" aria-pressed="true"><i></i><span>Sound on</span></button>
+        <button id="btn-crt" class="ab" type="button" aria-pressed="true"><i></i><span>CRT</span></button>
+        <button id="btn-full" class="ab" type="button" aria-label="Fullscreen"><i></i><span>Full</span></button>
+      </div>
+    </div>
+  </div>
+  <section class="manual" aria-label="How to play">
+    <h2>How to climb</h2>
+    <div class="cols">
+      <div>
+        <h3>Hop</h3>
+        <p class="keys"><kbd>↑</kbd> up-right <kbd>→</kbd> down-right<br><kbd>↓</kbd> down-left <kbd>←</kbd> up-left</p>
+        <p>Or <kbd>Q</kbd> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>, a gamepad d-pad, or tap the box you want to hop to.</p>
+      </div>
+      <div>
+        <h3>Win a floor</h3>
+        <p>Endorse every box, then hop onto the department head for your promotion. Ask too early and it costs more the higher you climb.</p>
+      </div>
+      <div>
+        <h3>Survive</h3>
+        <p>Dodge the asks and the Micromanager, catch the Credit Takers, and ride the Fast Track when you're cornered. Micromanagers can't follow.</p>
+      </div>
+    </div>
+    <p class="small"><kbd>P</kbd> pause · <kbd>M</kbd> sound · <kbd>C</kbd> CRT · <kbd>F</kbd> fullscreen · A Bored Ball sequel.</p>
+  </section>
+</main>
+<script src="src/util.js"></script>
+<script src="src/font.js"></script>
+<script src="src/sprites.js"></script>
+<script src="src/levels.js"></script>
+<script src="src/board.js"></script>
+<script src="src/scores.js"></script>
+<script src="src/input.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/crt.js"></script>
+<script src="src/bot.js"></script>
+<script src="src/game.js"></script>
+<script src="src/render.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
