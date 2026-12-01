@@ -2,7 +2,9 @@
 
 **Climb the org chart.** An arcade game about corporate life. Hop every box on the org chart to endorse it, then hop the department head to get promoted. Eight floors, from the intern pit to the Boardroom. A sequel to *Bored Ball*.
 
-No build step and no dependencies: open `index.html` in a browser, or serve the folder (see below).
+### [▶ Play it in your browser](https://savvyoverthinking.github.io/skip-level/)
+
+Keyboard, gamepad or phone. No build step and no dependencies.
 
 ## How to play
 
@@ -52,7 +54,7 @@ python3 -m http.server 8000     # then open http://localhost:8000
 
 Double-clicking `index.html` works too (high scores need a browser that allows localStorage on `file://`).
 
-To publish it on GitHub Pages: repo **Settings → Pages → Deploy from a branch → `main` / root**. No build needed.
+The live game is served by GitHub Pages from the `gh-pages` branch. A small workflow (`.github/workflows/publish.yml`) copies `main` to `gh-pages` on every push, so anything pushed to `main` goes live a minute or two later.
 
 To make a single self-contained HTML file with everything inlined (for hosts that want one file):
 
