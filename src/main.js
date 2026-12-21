@@ -16,6 +16,7 @@
     SL.Input.init($('#screen'));
     crtOn = read('skiplevel.crt') !== '0';
     muted = read('skiplevel.mute') === '1';
+    SL.Input.classic = read('skiplevel.classic') === '1';
     game = new SL.Game();
     wire();
     SL.CRT.fit();
@@ -37,7 +38,7 @@
     });
   }
   function startButton() {
-    if (game.mode === 'game' && (game.state === 'play' || game.state === 'intro')) { game.paused = !game.paused; return; }
+    if (game.mode === 'game' && game.state === 'play') { game.paused = !game.paused; return; }
     SL.Input.pressed.push({ code: 'Enter', key: 'Enter' });
   }
   function toggleMute() { muted = !muted; SL.Audio.setMuted(muted); store('skiplevel.mute', muted ? '1' : '0'); syncButtons(); }
@@ -58,7 +59,11 @@
   function globalKeys() {
     if (game.state === 'entry') return; // letters are initials there
     if (SL.Input.takePress('KeyM')) toggleMute();
-    if (SL.Input.takePress('KeyC')) toggleCrt();
+    if (SL.Input.takePress('KeyV')) toggleCrt();
+    if (SL.Input.takePress('KeyK')) {
+      SL.Input.classic = !SL.Input.classic; SL.Input.stack = []; SL.Input.flush(); store('skiplevel.classic', SL.Input.classic ? '1' : '0');
+      game.banner(SL.Input.classic ? 'CLASSIC KEYS' : 'SMART KEYS');
+    }
     if (SL.Input.takePress('KeyF')) fullscreen();
     if (SL.Input.takePress('KeyP', 'Escape') && game.mode === 'game' && (game.state === 'play' || game.state === 'intro' || game.paused)) game.paused = !game.paused;
     if (game.paused && SL.Input.takePress('Enter', 'Space')) game.paused = false;
@@ -83,6 +88,7 @@
     game.events.length = 0;
     const mk = game.paused ? null : game.music;
     if (mk !== musicKey) { musicKey = mk; SL.Audio.music(mk ? SL.BOARDS.find((b) => b.key === mk).music : null); }
+    SL.Audio.duck(game.musicLevel());
     SL.Render.draw(game, now / 1000);
     SL.CRT.present(SL.Render.canvas, {
       tm: now / 1000, pw: power, fl: game.flash * 0.6,
@@ -100,6 +106,7 @@
     god(v = true) { game.god = v; },
     bot(v = true) { game.botOn = v; },
     speed(x) { game.timeScale = x; },
+    cine(key) { if (game.mode === 'attract') game.attractCine(key); else { SL.Cine.forget(); game.freezeFrame(key, game.enemies.find((e) => (e.type === 'egg' ? 'mm' : e.type) === key)); } },
     skip(i) { game.mode = 'game'; game.demo = false; game.bi = i; game.ti = Math.max(game.ti, i); game.nextLife = game.nextLife || 10000; game.startBoard(true); },
     sim(sec) { const n = Math.round(sec / STEP); for (let i = 0; i < n; i++) game.update(STEP); game.events.length = 0; },
   };

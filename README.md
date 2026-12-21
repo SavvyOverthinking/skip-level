@@ -8,41 +8,46 @@ Keyboard, gamepad or phone. No build step and no dependencies.
 
 ## How to play
 
-| Hop | Keys |
+| Do this | Keys |
 |---|---|
-| ↗ up-right | `↑` or `W` or numpad `9` |
-| ↘ down-right | `→` or `S` or numpad `3` |
-| ↙ down-left | `↓` or `A` or numpad `1` |
-| ↖ up-left | `←` or `Q` or numpad `7` |
+| Aim left or right | `←` `→` or `A` `D` |
+| Hop up or down, toward the side you're facing | `↑` `↓` or `W` `S` |
+| Hop a diagonal directly | two arrows together, or `Q` `E` `Z` `C`, or numpad `7` `9` `1` `3` |
+| Mouse | click a box, or hold the button to keep hopping toward the pointer |
 
-Gamepad d-pad or stick works too, and on a phone you tap the box you want to hop to. `Enter` starts, `P` pauses, `M` mutes, `C` toggles the CRT, `F` goes fullscreen.
+Key caps on the board show where `↑` and `↓` will take you. A hop that would leave the board uses the other side if there's a box there; otherwise you teeter and stay put. To board the Fast Track, aim at it first. A gamepad works the same way, and on a phone you tap.
+
+`Enter` starts, `P` pauses, `M` mutes, `V` toggles the CRT, `F` goes fullscreen. `K` switches to classic keys: arrows rotated 45° (`↑` is ↗, `→` is ↘, `↓` is ↙, `←` is ↖), and the edge kills.
 
 - **Endorse every box.** Landing on a box endorses it. You start bottom-left, at the bottom of the org.
 - **Then ask the boss.** When the floor is done, the department head's door opens: hop onto them for your promotion. A finished floor is locked, so the walk up can't undo it.
 - **Don't ask too early.** Interns love questions ("GREAT QUESTION!", +50). Middle management bounces you back to the start ("NOT READY YET.", −250). On the executive floors it costs a Sick Day ("LET'S TAKE THIS OFFLINE.").
-- **Don't hop off the edge.** It's a long way down.
 - **Ride the Fast Track.** The elevators on the sides carry you to the top. Micromanagers can't ride them, so a Micromanager chasing you follows you off the edge: REASSIGNED! +500.
 - **Lives are Sick Days.** You get one more every 10,000 Prestige (up to six).
 
 ### Who's who
 
-- **Asks** ("quick question…") bounce down the chart. Interns collect them for points. Everyone else should dodge.
-- **The Micromanager** arrives as a calendar invite, hatches on the bottom row ("GOT A MINUTE?") and chases you.
-- **Credit Takers** wander the chart un-endorsing your boxes. Catch them for +300.
-- **Company Holiday** freezes everybody, management included.
+Color is the rule book: **red hits you, purple hunts you, green is yours to grab.** The box something is about to land on lights up in its color.
+
+- **Asks** are the red balls bouncing down the chart. Dodge them. On the intern floor they're green, and you collect them.
+- **The Micromanager** arrives as a purple calendar invite, hatches on the bottom row ("GOT A MINUTE?") and chases you with a very large magnifying glass.
+- **Credit Takers** wear green suits, carry your trophy and un-endorse your boxes. Catch them for +300.
+- **Company Holiday** is the palm tree. Grab it and everybody freezes, management included.
+
+Between floors, an intermission shows the next floor's rule on a little org chart. The first time you meet each character, time slows to a stop, a spotlight picks it out, and the camera zooms in on it in 3D while it's explained. Press a key when you're ready and the game picks up exactly where it froze. The browser remembers who you've met. On the title screen, `1`–`9` replay them.
 
 ## The floors
 
-| # | Floor | The twist |
-|---|---|---|
-| 1 | Interns | Asks are collectible, and asking early earns a bonus |
-| 2 | Sales | Asks turn lethal; every box needs two hops to make quota; commission coins; a gong |
-| 3 | Brand & Marketing | Halfway through, a rebrand resets the chart to the new brand colours |
-| 4 | Product | Toggle: hopping a finished box un-finishes it |
-| 5 | Director Floor | Credit Takers in force, and asking early now costs a Sick Day |
-| 6 | VP Floor | Two hops per box, and a third undoes one |
-| 7 | C-Suite | Toggle, with two Micromanagers |
-| 8 | The Boardroom | All of it |
+| # | Floor | New here | The rule |
+|---|---|---|---|
+| 1 | Interns | Friendly green asks | Hop every box; asking early earns a bonus |
+| 2 | Sales | Red asks; commission coins | Quota: every box needs two hops |
+| 3 | Brand & Marketing | The Micromanager | Halfway through, a rebrand resets the chart |
+| 4 | Product | Company Holiday | Toggle: hopping a finished box un-finishes it |
+| 5 | Director Floor | Credit Takers | Asking early now costs a Sick Day |
+| 6 | VP Floor | | Two hops per box, and a third undoes one |
+| 7 | C-Suite | Two Micromanagers | Toggle |
+| 8 | The Boardroom | Everyone | All of it |
 
 Clear the Boardroom and you get **ACQUIRED**: back to intern orientation at a bigger company, everything faster, Prestige intact. Your score is Prestige, your title inflates as you climb (Intern → Associate → … → Chief Synergy Officer → CEO), and your badge upgrades from lanyard to key card to gold key card to black card.
 
@@ -72,11 +77,14 @@ Plain JavaScript, no framework. The playfield is a 384×288 canvas, upscaled thr
 | `src/game.js` | Game rules and state machine (attract, intro, play, dying, promoted, acquired, game over, initials). No drawing code |
 | `src/board.js` | Org-chart lattice geometry |
 | `src/render.js` | Draws the current game state: floor backgrounds, cards, sprites, HUD, overlays, attract pages |
-| `src/sprites.js` | Pixel sprites and procedurally generated employee faces |
+| `src/models.js` | The cast as 3D models |
+| `src/soft3d.js` | A small software 3D renderer (no WebGL): depth buffer, banded shading, dithered 15-bit color, outlines |
+| `src/cine.js` | The cinematics: camera paths, choreography, titles |
+| `src/sprites.js` | In-game sprites, pre-rendered from the 3D models at boot, and generated employee faces |
 | `src/font.js` | The 5-pixel bitmap font |
 | `src/audio.js` | Synthesized sound effects and a step sequencer for each floor's music |
 | `src/crt.js` | The CRT post-process |
-| `src/input.js` | Keyboard, gamepad and touch |
+| `src/input.js` | Keyboard, mouse, gamepad and touch |
 | `src/bot.js` | The demo player (also drives the automated playtests) |
 | `src/scores.js` | High-score table in localStorage |
 | `src/main.js` | Boot and the fixed-step (120 Hz) game loop |

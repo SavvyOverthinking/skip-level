@@ -27,6 +27,8 @@
   A.resume = () => { if (A.ctx && A.ctx.state !== 'running') A.ctx.resume().catch(() => {}); };
   A.setMuted = (m) => { A.muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : 0.85, A.ctx.currentTime, 0.02); };
 
+  A.duck = (k) => { if (!A.ready || Math.abs(k - (A.level == null ? 1 : A.level)) < 0.01) return; A.level = k; musBus.gain.setTargetAtTime(0.15 * k, A.ctx.currentTime, 0.05); };
+
   function tone(type, f0, f1, dur, vol, when = 0, dest = sfxBus, att = 0.004) {
     const c = A.ctx, t = c.currentTime + Math.max(0, when), o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t);
@@ -70,6 +72,11 @@
       case 'gameover': arp([71, 67, 64, 59], 0.32, 'triangle', 0.3, 0.13); break;
       case 'start': arp([60, 67, 72, 76, 79, 84], 0.06, 'square', 0.08, 0.1); break;
       case 'acquired': arp([60, 64, 67, 72, 67, 72, 76, 79], 0.12, 'square', 0.12, 0.1); [48, 55, 60, 64].forEach((n) => tone('sawtooth', mtof(n), mtof(n), 1.6, 0.05, 0.96)); break;
+      case 'slow': tone('sine', 330, 82, 1.7, 0.16, 0, sfxBus, 0.2); tone('triangle', 165, 55, 1.7, 0.1, 0, sfxBus, 0.2); break;
+      case 'focus': tone('sine', mtof(76), mtof(76), 0.7, 0.09, 0, sfxBus, 0.03); tone('sine', mtof(83), mtof(83), 1.0, 0.08, 0.16, sfxBus, 0.03); break;
+      case 'zoom': [52, 59, 64].forEach((n) => tone('triangle', mtof(n), mtof(n), 2.4, 0.07, 0, sfxBus, 0.9)); noise(1.6, 0.025, 0, 700, 0.6); break;
+      case 'unzoom': tone('sine', mtof(71), mtof(76), 0.25, 0.09); [52, 57, 64].forEach((n) => tone('triangle', mtof(n), mtof(n), 1.2, 0.05, 0.1, sfxBus, 0.3)); break;
+      case 'cine': noise(1.1, 0.16, 0, 500, 0.6); tone('sawtooth', 55, 220, 1.1, 0.12); [48, 55, 60, 67].forEach((n) => tone('sawtooth', mtof(n), mtof(n), 1.3, 0.05, 1.1)); tone('sine', 90, 40, 0.9, 0.3, 1.1); break;
       case 'blip': tone('square', 880, 880, 0.04, 0.08); break;
       case 'select': tone('square', 660, 990, 0.09, 0.1); break;
     }

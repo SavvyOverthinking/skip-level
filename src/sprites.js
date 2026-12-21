@@ -1,64 +1,10 @@
-/* SKIP LEVEL — pixel-art sprites as text grids. '.' is transparent; every other character indexes the sprite's palette. */
+/* SKIP LEVEL — the in-game sprites (pre-rendered from models.js) and the generated employee faces. */
 (function () {
   'use strict';
   const SL = window.SL || (window.SL = {});
   const U = SL.U;
   const K = '#1b1b26';
 
-  const HERO_D = [
-    '..KKKKKK..', '.KHHHHHHK.', 'KHHHHHHHHK', 'KHSSSSSSHK', 'KSSSESSESK', 'KSSSSSSSSK', '.KSSSmmSK.',
-    '..KWTTWK..', '.KWLTTLWK.', '.KWWTTLWK.', '.KWWTTBBK.', '..KPPPPK..', '..KP..PK..', '.KOO..OOK.',
-  ];
-  const HERO_U = [
-    '..KKKKKK..', '.KHHHHHHK.', 'KHHHHHHHHK', 'KHHHHHHHHK', 'KHHHHHHHHK', 'KSHHHHHHSK', '.KSSSSSSK.',
-    '..KWLLWK..', '.KWWWWWWK.', '.KWWWWWWK.', '.KWWWWWWK.', '..KPPPPK..', '..KP..PK..', '.KOO..OOK.',
-  ];
-  const HERO_PAL = { K, H: '#6b3e26', S: '#f2c18d', E: K, m: '#c97b63', W: '#f5f5f5', T: '#e63946', L: '#2f6fdb', B: '#9fd3ff', P: '#2b2d42', O: '#111111' };
-  const BADGE_TIERS = ['#9fd3ff', '#7ae582', '#ffd23f', '#2b2b2b'];
-
-  const MM = [
-    '...KKKKK...', '..KSSSSSK..', '.KSSSSSSSK.', '.KKKSSSKKK.', '.KGLGSGLGK.', '.KSSSSSSSK.', '.KSSKKKSSK.',
-    '..KSSSSSK..', '.KUUWTWUUK.', 'KUUUWTWUUCK', 'KUUUUTUUCPK', 'KUUUUUUUCPK', '.KUUK.KUUK.', '.KOOK.KOOK.',
-  ];
-  const MM_PAL = { K, S: '#f0c39a', G: '#222222', L: '#9bd3ff', U: '#6a3fa0', W: '#ffffff', T: '#ffd166', C: '#b5835a', P: '#ffffff', O: '#111111' };
-
-  const EGG = ['KKKKKKKKKK', 'KVVVVVVVVK', 'KVKVVVVKVK', 'KVVKVVKVVK', 'KVVVKKVVVK', 'KVVVVVVVVK', 'KVVVVVVVVK', 'KKKKKKKKKK'];
-  const EGG_PAL = { K, V: '#8e5bd6' };
-
-  const ASK = ['..KKKK..', '.KRRRRK.', 'KRrWWRRK', 'KRRWWRRK', 'KRRWWRRK', 'KRRRRRRK', '.KRWWRK.', '..KKKK..'];
-  const ASK_PAL = { K, R: '#e5383b', r: '#ff8a8a', W: '#ffffff' };
-
-  const HOLI = ['..KKKK..', '.KGGGGK.', 'KGgGGGGK', 'KWWWWWWK', 'KGGGGGGK', 'KYYYYYYK', '.KGGGGK.', '..KKKK..'];
-  const HOLI_PAL = { K, G: '#2ec27e', g: '#9ff0c4', W: '#ffffff', Y: '#ffd23f' };
-
-  const CRA = [
-    '..KKKKKK..', '.KHHHHHHK.', '.KHHSSSSK.', '.KYYYYYYK.', '.KSSSSSSK.', '.KSSKKKSK.', '..KSSSSK..',
-    '.KNNNNNNK.', 'KNNNWNNNNK', 'KSNNNNNNSK', '.KPPPPPPK.', '.KPPK.KPK.', '.KOOK.KOK.',
-  ];
-  const CRA_PAL = { K, H: '#222222', S: '#e8b58c', Y: '#111111', N: '#2a9d8f', W: '#ffffff', P: '#c2a878', O: '#111111' };
-  const CRB = [
-    '..KKKKKK..', '.KHHHHHHK.', '.KHSSSSHK.', '.KSESSESK.', '.KSSSSSSK.', '.KSKKKSSK.', '..KSSSSK..',
-    '.KNNNNNNK.', 'KNNNNWNNNK', 'KSNNNNNNSK', '.KPPPPPPK.', '.KPK.KPPK.', '.KOK.KOOK.',
-  ];
-  const CRB_PAL = { K, H: '#f4d35e', S: '#f1c27d', E: K, N: '#80b918', W: '#ffffff', P: '#577590', O: '#111111' };
-
-  const COIN0 = ['..KKK..', '.KYYYK.', 'KYyYYYK', 'KYYYYYK', 'KYYYYYK', '.KYYYK.', '..KKK..'];
-  const COIN1 = ['...K...', '..KYK..', '..KyK..', '..KYK..', '..KYK..', '..KYK..', '...K...'];
-  const COIN_PAL = { K, Y: '#ffd23f', y: '#fff3b0' };
-
-  function make(rows, pal) {
-    const h = rows.length, w = rows[0].length, c = U.canvas(w, h), x = c.getContext('2d');
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const col = pal[rows[j][i]];
-      if (col) { x.fillStyle = col; x.fillRect(i, j, 1, 1); }
-    }
-    return c;
-  }
-  function flip(c) {
-    const f = U.canvas(c.width, c.height), x = f.getContext('2d');
-    x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0);
-    return f;
-  }
   // Solid-color silhouette of a sprite (used for hit flashes and freeze tint)
   function tint(c, col) {
     const t = U.canvas(c.width, c.height), x = t.getContext('2d');
@@ -67,23 +13,23 @@
   }
 
   const SP = (SL.Sprites = {});
+  // Pre-rendered from the 3D models, so what you meet in a cinematic is exactly what you see on the board
   SP.init = function () {
-    SP.hero = BADGE_TIERS.map((b) => {
-      const pal = Object.assign({}, HERO_PAL, { B: b });
-      const d = make(HERO_D, pal), u = make(HERO_U, pal);
-      return { DR: d, DL: flip(d), UR: u, UL: flip(u), white: tint(d, '#ffffff') };
+    const M = SL.Models, S = (parts, w, h, yaw) => SL.S3.sprite(parts, w, h, { yaw });
+    SP.hero = [0, 1, 2, 3].map((tier) => {
+      const m = M.hero({ tier }), d = S(m, 18, 23, 0.45), u = S(m, 18, 23, Math.PI - 0.5);
+      return { DR: d, DL: S(m, 18, 23, -0.45), UR: u, UL: S(m, 18, 23, Math.PI + 0.5), white: tint(d, '#ffffff') };
     });
-    const mm = make(MM, MM_PAL);
-    SP.mm = { R: mm, L: flip(mm), white: tint(mm, '#ffffff'), ice: tint(mm, '#9bd3ff') };
-    SP.egg = make(EGG, EGG_PAL);
-    SP.ask = make(ASK, ASK_PAL);
-    SP.holiday = make(HOLI, HOLI_PAL);
-    const a = make(CRA, CRA_PAL), b = make(CRB, CRB_PAL);
-    SP.credit = [{ R: a, L: flip(a) }, { R: b, L: flip(b) }];
-    SP.coin = [make(COIN0, COIN_PAL), make(COIN1, COIN_PAL)];
+    SP.mm = { R: S(M.mm(), 34, 36, 0.22), L: S(M.mm(), 34, 36, -0.3) };
+    SP.egg = S(M.egg(), 24, 24, 0);
+    SP.ask = S(M.ask({}), 21, 21, 0);
+    SP.askGood = S(M.ask({ good: true }), 21, 21, 0);
+    SP.holiday = S(M.holiday(), 28, 26, 0);
+    SP.credit = [0, 1].map((v) => ({ R: S(M.credit({ v }), 22, 35, 0.35), L: S(M.credit({ v }), 22, 35, -0.35) }));
+    SP.coin = [0, 1.1, 1.57, 2.04].map((y) => S(M.coin(), 15, 16, y));
     SP.iceOf = new Map();
   };
-  SP.ice = (c) => { let t = SP.iceOf.get(c); if (!t) { t = tint(c, '#bfe6ff'); SP.iceOf.set(c, t); } return t; };
+  SP.ice = (c) => { let t = SP.iceOf.get(c); if (!t) { t = U.canvas(c.width, c.height); const x = t.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(150,215,255,0.72)'; x.fillRect(0, 0, c.width, c.height); SP.iceOf.set(c, t); } return t; };
 
   // Seeded 10x10 face for each org-chart box.
   const SKINS = ['#ffdbac', '#f5d0a9', '#e6b48a', '#c68642', '#a1665e', '#8d5524', '#5c3a21'];

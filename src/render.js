@@ -14,25 +14,51 @@
     if (g.state === 'attract') { drawAttract(g, now); return; }
     if (g.state === 'entry') { drawEntry(g, now); return; }
     if (g.state === 'acquired') { drawAcquired(g, now); return; }
+    if (g.state === 'intro') { SL.Cine.drawIntermission(ctx, g, now); if (g.doors > 0) doors(g.doors / 0.6); if (g.paused) pausedOverlay(); return; }
+    if (g.state === 'cine') { if (g.cine.live) SL.Cine.drawLive(ctx, g, now); else SL.Cine.draw(ctx, g, now); return; }
+    field(g, now);
+  };
+  // The playfield, HUD and overlays. The board runs on the game's clock, so it slows down with it.
+  function field(g, real) {
+    const now = g.vt || 0;
     const sh = g.shake > 0.2 ? g.shake : 0;
     ctx.save();
     if (sh) ctx.translate(Math.round((Math.random() - 0.5) * sh), Math.round((Math.random() - 0.5) * sh));
     background(g.B.key, now, g);
     drawBoard(g, now);
+    drawTargets(g, now);
+    drawAim(g, now);
     drawShadows(g);
     drawEntities(g, now);
     drawFx(g, now);
     ctx.restore();
     drawHud(g, now);
     drawBubbles(g);
-    drawOverlays(g, now);
+    drawOverlays(g, real);
+  }
+  // A still of the frozen board, for the cinematics to start from and come back to
+  Rn.still = function (to, g, now) {
+    const keep = ctx; ctx = to; ctx.globalAlpha = 1;
+    field(Object.create(g, { state: { value: 'play' }, shake: { value: 0 } }), now); ctx = keep;
   };
 
   // ================================================================ backgrounds
   const bgCache = {};
-  function background(key, now, g) {
+  // For cine.js: a floor's backdrop as pixels, and its cards drawn onto any canvas
+  const bgPix = {};
+  function floorImage(key) {
     if (!bgCache[key]) { const c = U.canvas(W, H), x = c.getContext('2d'); x.imageSmoothingEnabled = false; BG[key](x); bgCache[key] = c; }
-    ctx.drawImage(bgCache[key], 0, 0);
+    return bgCache[key];
+  }
+  Rn.backdrop = (key) => bgPix[key] || (bgPix[key] = SL.S3.image(floorImage(key)));
+  Rn.cards = function (to, g, cells, now) {
+    const keep = ctx, before = Object.create(g, { complete: { value: false }, rebranded: { value: false } }), after = Object.create(g, { complete: { value: false } });
+    ctx = to;
+    for (const row of cells) for (const c of row) drawCard(c.pre ? before : after, c, now);
+    ctx = keep;
+  };
+  function background(key, now, g) {
+    ctx.drawImage(floorImage(key), 0, 0);
     if (ANIM[key]) ANIM[key](now, g);
   }
   function cooler(x, cx, y) {
@@ -199,12 +225,25 @@
     for (let r = 0; r < R; r++) for (let c = 0; c <= r; c++) drawCard(g, g.cells[r][c], now);
     for (const el of g.els) drawElevator(g, el, now);
     for (const k of g.coins) {
-      const q = BD.pos(L, k.r, k.c), f = Math.floor(now * 6) % 2;
+      const q = BD.pos(L, k.r, k.c), f = Math.floor(now * 8) % 4;
       if (k.ttl < 1.5 && Math.floor(now * 10) % 2) continue;
-      ctx.drawImage(SL.Sprites.coin[f], Math.round(q.x - 3), Math.round(q.y - 10 + Math.sin(now * 5) * 1.5));
+      ctx.drawImage(SL.Sprites.coin[f], Math.round(q.x - 7), Math.round(q.y - 15 + Math.sin(now * 5) * 1.5));
     }
+  }
+  // Colour is the rule book: red hits you, purple hunts you, green is yours to grab.
+  const enemyColor = (g, e) => (e.type === 'egg' || e.type === 'mm' ? '#a55cff' : e.type === 'ask' && g.B.lethalAsks ? '#ff2d3a' : '#25d366');
+  // Every box something is about to land on lights up in its colour, so you never have to track the thing itself
+  function drawTargets(g, now) {
     for (const e of g.enemies) {
-      if (e.state === 'warn' && Math.floor(now * 8) % 2 === 0) { const q = BD.pos(L, e.r, e.c); F.draw(ctx, '!', q.x, q.y - 14, { ps: 2, color: '#ff3b3b', align: 'c', outline: '#000' }); }
+      const inc = e.state === 'warn' || e.state === 'drop';
+      if ((!inc && e.state !== 'hop') || (g.freeze > 0)) continue;
+      const r = inc ? e.r : e.tr, c = inc ? e.c : e.tc;
+      if (!g.exists(r, c)) continue;
+      const q = BD.pos(g.L, r, c), x = Math.round(q.x - BD.CW / 2), col = enemyColor(g, e);
+      ctx.globalAlpha = inc ? 0.6 + 0.4 * Math.sin(now * 18) : 0.95;
+      ctx.strokeStyle = col; ctx.lineWidth = 2; U.roundRect(ctx, x - 1, q.y - 1, BD.CW + 2, BD.CH + 2, 4); ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (e.state === 'warn' && Math.floor(now * 8) % 2 === 0) F.draw(ctx, '▼', q.x, q.y - 16, { ps: 2, color: col, align: 'c', outline: '#000' });
     }
   }
   function drawCard(g, cell, now) {
@@ -233,6 +272,28 @@
       F.draw(ctx, '✓', x + w - 4, y - 1, { color: '#ffffff' });
     }
     if (cell.flash > 0) { ctx.globalAlpha = Math.min(0.85, cell.flash * 3); ctx.fillStyle = '#ffffff'; U.roundRect(ctx, x, y, w, h, 3); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  // Key caps on the boxes the up and down keys lead to right now (or an outline on the box under the mouse)
+  function drawAim(g, now) {
+    const p = g.p, I = SL.Input;
+    if (g.demo || g.botOn || I.classic || g.state !== 'play' || (p.state !== 'idle' && p.state !== 'hop') || p.off) return;
+    const r = p.state === 'hop' ? p.tr : p.r, c = p.state === 'hop' ? p.tc : p.c;
+    const col = (nr) => (nr === 0 && !g.complete && g.B.early !== 'bonus' ? '#ff3b3b' : '#ffffff');
+    if (I.dev === 'ptr') {
+      const d = I.ptr ? g.aimAt(I.ptr, r, c) : -1;
+      if (d < 0) return;
+      const nr = r + BD.DR[d], q = BD.pos(g.L, nr, c + BD.DC[d]), x = Math.round(q.x - BD.CW / 2), on = g.exists(nr, c + BD.DC[d]);
+      for (const [o, k] of [[3, '#000000'], [2, col(nr)]]) { ctx.strokeStyle = k; ctx.lineWidth = o === 3 ? 4 : 2; U.roundRect(ctx, x - 2, q.y - 2, BD.CW + 4, (on ? BD.CH : 9) + 4, 4); ctx.stroke(); }
+      return;
+    }
+    for (const v of [-1, 1]) {
+      const d = g.aimV(v, r, c);
+      if (d < 0) continue;
+      const nr = r + BD.DR[d], q = BD.pos(g.L, nr, c + BD.DC[d]), x = Math.round(q.x - 5), y = Math.round(q.y - 11 + Math.sin(now * 6));
+      ctx.fillStyle = '#000000'; U.roundRect(ctx, x - 1, y - 1, 12, 12, 3); ctx.fill();
+      ctx.fillStyle = col(nr); U.roundRect(ctx, x, y, 10, 9, 2); ctx.fill();
+      F.draw(ctx, v < 0 ? '▲' : '▼', x + 5, y + 2, { color: '#1b1b26', align: 'c' });
+    }
   }
   function drawElevator(g, el, now) {
     let x, y;
@@ -265,7 +326,7 @@
   function drawShadows(g) {
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     const all = g.enemies.concat([g.p]);
-    for (const e of all) { const q = ground(g, e); if (q) { ctx.beginPath(); ctx.ellipse(q.x, q.y + 1, 5, 1.6, 0, 0, 7); ctx.fill(); } }
+    for (const e of all) { const q = ground(g, e); if (q) { ctx.beginPath(); ctx.ellipse(q.x, q.y + 1, 8, 2.2, 0, 0, 7); ctx.fill(); } }
   }
   function drawEntities(g, now) {
     const list = [];
@@ -278,32 +339,38 @@
     const p = g.p, S = SL.Sprites.hero[g.badgeTier()];
     if (g.state === 'play' && p.inv > 0 && p.state !== 'kick' && Math.floor(now * 16) % 2 === 0) return;
     let img = p.facing === 0 ? S.UL : p.facing === 1 ? S.UR : p.facing === 2 ? S.DL : S.DR;
-    if (g.state === 'promoted' || g.state === 'transition') { const j = Math.abs(Math.sin(now * 8)) * 6; ctx.drawImage(S.DR, Math.round(q.x - 5), Math.round(q.y - 13 - j)); return; }
+    if (g.state === 'promoted' || g.state === 'transition') { const j = Math.abs(Math.sin(now * 8)) * 6; ctx.drawImage(S.DR, Math.round(q.x - 9), Math.round(q.y - 21 - j)); return; }
     if (g.state === 'dying' && Math.floor(now * 12) % 2 === 0) img = S.white;
     if (p.state === 'fall' || p.state === 'kick') {
-      ctx.save(); ctx.translate(Math.round(q.x), Math.round(q.y - 7)); ctx.rotate(now * (p.state === 'kick' ? 14 : 9)); ctx.drawImage(img, -5, -7); ctx.restore(); return;
+      ctx.save(); ctx.translate(Math.round(q.x), Math.round(q.y - 10)); ctx.rotate(now * (p.state === 'kick' ? 14 : 9)); ctx.drawImage(img, -9, -11); ctx.restore(); return;
     }
-    let w = 10, h = 14;
-    if (p.land > 0) { w = 12; h = 12; } else if (p.state === 'hop') { w = 9; h = 15; }
-    ctx.drawImage(img, Math.round(q.x - w / 2), Math.round(q.y - h + 1), w, h);
+    if (p.wob > 0) { // teetering on the edge
+      ctx.save(); ctx.translate(Math.round(q.x), Math.round(q.y)); ctx.rotate(Math.sin(p.wob * 40) * 0.35); ctx.drawImage(img, -9, -21); ctx.restore(); return;
+    }
+    stand(img, q, p.land > 0 ? 1 : p.state === 'hop' ? 2 : 0);
   }
   function drawEnemy(g, e, q, now) {
     const SP = SL.Sprites, left = e.facing === 0 || e.facing === 2;
-    let img, ox = -4, oy = -8;
+    let img, dx = 0;
     switch (e.type) {
-      case 'ask': img = SP.ask; break;
+      case 'ask': img = g.B.lethalAsks ? SP.ask : SP.askGood; break;
       case 'holiday': img = SP.holiday; break;
       case 'egg':
-        img = SP.egg; ox = -5;
-        if (e.state === 'hatch') { ox += Math.round(Math.sin(now * 70)); if (e.t > 0.5) { img = left ? SP.mm.L : SP.mm.R; oy = -13 + Math.round((0.8 - e.t) * 20); } }
+        img = SP.egg;
+        if (e.state === 'hatch') { dx = Math.round(Math.sin(now * 70)); if (e.t > 0.5) img = left ? SP.mm.L : SP.mm.R; }
         break;
-      case 'mm': img = left ? SP.mm.L : SP.mm.R; ox = -5; oy = -13; break;
-      case 'credit': { const s = SP.credit[e.v]; img = left ? s.L : s.R; ox = -5; oy = -12; break; }
+      case 'mm': img = left ? SP.mm.L : SP.mm.R; break;
+      case 'credit': { const s = SP.credit[e.v]; img = left ? s.L : s.R; break; }
       default: return;
     }
-    if (g.freeze > 0 && e.state !== 'fall' && Math.floor(now * 6) % 2 === 0) img = SP.ice(img);
-    if (e.state === 'fall' && e.type === 'mm') { ctx.save(); ctx.translate(Math.round(q.x), Math.round(q.y - 7)); ctx.rotate(now * 8); ctx.drawImage(img, -5, -7); ctx.restore(); return; }
-    ctx.drawImage(img, Math.round(q.x + ox), Math.round(q.y + oy));
+    if (g.freeze > 0 && e.state !== 'fall' && (g.freeze > 0.8 || Math.floor(now * 10) % 2 === 0)) img = SP.ice(img);
+    if (e.state === 'fall' && e.type === 'mm') { ctx.save(); ctx.translate(Math.round(q.x), Math.round(q.y - 16)); ctx.rotate(now * 8); ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore(); return; }
+    stand(img, { x: q.x + dx, y: q.y }, e.state === 'hop' || e.state === 'drop' ? 2 : e.state === 'idle' && e.wait > e.step - e.hopDur - 0.09 ? 1 : 0);
+  }
+  // Draw a sprite with its feet at q. pose 1: landing squash, 2: mid-air stretch
+  function stand(img, q, pose) {
+    const w = img.width + (pose === 1 ? 4 : pose === 2 ? -2 : 0), h = img.height + (pose === 1 ? -4 : pose === 2 ? 2 : 0);
+    ctx.drawImage(img, Math.round(q.x - w / 2), Math.round(q.y - h + 2), w, h);
   }
 
   // ================================================================ fx, bubbles, banners
@@ -326,7 +393,7 @@
         if (!b.who || (b.who.dead && b.who !== g.p)) continue;
         const q = g.entPos(b.who);
         if (q.y > H + 10) continue;
-        bx = U.clamp(q.x - bw / 2, 4, W - 4 - bw); by = q.y - 18 - bh; tx = q.x; ty = q.y - 16;
+        bx = U.clamp(q.x - bw / 2, 4, W - 4 - bw); { const tall = b.who.type === 'mm' ? 34 : b.who.type === 'credit' ? 32 : 22; by = q.y - tall - 4 - bh; tx = q.x; ty = q.y - tall; }
         if (by < 28) { by = q.y + 6; ty = q.y + 4; }
       }
       const pop = Math.min(1, b.t / 0.08);
@@ -408,6 +475,11 @@
       ctx.fillStyle = '#6c757d'; ctx.fillRect(dir > 0 ? x0 + w - 2 : x0, 25, 2, H - 25);
     }
   }
+  function pausedOverlay() {
+    dim(0.6);
+    F.draw(ctx, 'PAUSED', 192, 110, { ps: 4, color: '#ffffff', align: 'c', outline: '#000000' });
+    F.draw(ctx, 'PRESS P OR START TO RESUME', 192, 140, { ps: 2, color: '#c8c8d0', align: 'c' });
+  }
   function drawOverlays(g, now) {
     const th = g.theme, B = g.B;
     for (let i = 0; i < g.banners.length; i++) {
@@ -420,17 +492,6 @@
       if (Math.floor(now * 3) % 2 === 0) F.draw(ctx, 'ASK FOR THE PROMOTION!', 192, 31, { color: th.accent, align: 'c', outline: '#000000' });
       const q = BD.pos(g.L, 0, 0);
       F.draw(ctx, '▼', q.x, q.y - 26 + Math.round(Math.sin(now * 8) * 2), { ps: 2, color: '#ffffff', align: 'c', outline: '#000000' });
-    }
-    if (g.state === 'intro') {
-      dim(0.5);
-      panel(48, 66, 288, 150, th.accent);
-      F.draw(ctx, 'FLOOR ' + B.floor + (g.round > 1 ? '  ·  ROUND ' + g.round : ''), 192, 78, { ps: 2, color: th.accent, align: 'c' });
-      bigTitle(B.name, 96, ['#ffffff', th.accent], 268, 4);
-      const tips = B.tips.flatMap((t) => F.wrap(t, 260));
-      tips.forEach((t, i) => F.draw(ctx, t, 192, 134 + i * 10, { color: '#e8e8f0', align: 'c' }));
-      F.draw(ctx, 'YOUR TITLE: ' + g.title(), 192, 178, { color: '#9aa3ad', align: 'c' });
-      if (Math.floor(now * 3) % 2 === 0) F.draw(ctx, 'GET READY!', 192, 194, { ps: 2, color: '#ffffff', align: 'c' });
-      if (g.doors > 0) doors(g.doors / 0.6);
     }
     if (g.state === 'promoted') {
       const t = g.stateT;
@@ -466,11 +527,7 @@
       F.draw(ctx, 'FINAL TITLE: ' + g.title(), 192, 150, { color: th.accent, align: 'c' });
       F.draw(ctx, 'PRESTIGE ' + U.pad(g.score, 6), 192, 166, { ps: 2, color: '#ffffff', align: 'c' });
     }
-    if (g.paused) {
-      dim(0.6);
-      F.draw(ctx, 'PAUSED', 192, 110, { ps: 4, color: '#ffffff', align: 'c', outline: '#000000' });
-      F.draw(ctx, 'PRESS P OR START TO RESUME', 192, 140, { color: '#c8c8d0', align: 'c' });
-    }
+    if (g.paused) pausedOverlay();
     if (g.mode === 'demo') {
       ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 266, W, 22);
       F.draw(ctx, 'DEMO', 8, 274, { color: '#ff9f1c' });
@@ -494,7 +551,7 @@
   function footer(now) {
     if (Math.floor(now * 1.6) % 2 === 0) F.draw(ctx, 'PRESS START', 192, 252, { ps: 2, color: '#ffffff', align: 'c', outline: '#000000' });
     else F.draw(ctx, 'INSERT BADGE', 192, 252, { ps: 2, color: '#ff9f1c', align: 'c', outline: '#000000' });
-    F.draw(ctx, 'A BORED BALL SEQUEL', 192, 276, { color: '#6c7590', align: 'c' });
+    F.draw(ctx, 'A BORED BALL SEQUEL  ·  1-9: MEET THE CAST', 192, 276, { color: '#6c7590', align: 'c' });
   }
   function miniChart(now) {
     // three-row org chart with the intern hopping to the top on a loop
@@ -513,7 +570,7 @@
     const a = P(...path[Math.max(0, idx - 1)]), b = P(...path[idx]);
     const k = idx === 0 ? 1 : u, x = U.lerp(a.x, b.x, k), y = U.lerp(a.y, b.y, k) - 12 * 4 * k * (1 - k);
     const S = SL.Sprites.hero[Math.min(3, Math.floor(idx / 2))], up = b.y < a.y;
-    ctx.drawImage(up ? (b.x < a.x ? S.UL : S.UR) : (b.x < a.x ? S.DL : S.DR), Math.round(x - 5), Math.round(y - 13));
+    ctx.drawImage(up ? (b.x < a.x ? S.UL : S.UR) : (b.x < a.x ? S.DL : S.DR), Math.round(x - 9), Math.round(y - 21));
     if (idx === path.length - 1 && t > idx * 0.5 + 0.3) F.draw(ctx, 'PROMOTED!', 192, 140, { color: '#ffd23f', align: 'c', outline: '#000000', fx: F.rainbow(now, 0.5) });
   }
   function drawAttract(g, now) {
@@ -529,16 +586,16 @@
       F.gradient(ctx, 'MEET THE ORG', 192, 16, 3, ['#ffffff', '#9fd3ff'], { outline: '#000000' });
       const SP = SL.Sprites, rows = [
         [SP.hero[0].DR, 'YOU · THE INTERN', 'HOP EVERY BOX. ASK FOR THE PROMOTION.', '#f5e663'],
-        [SP.ask, 'ASKS', '"QUICK QUESTION..." INTERNS LOVE THEM. NOBODY ELSE DOES.', '#ff5a5f'],
-        [SP.mm.R, 'THE MICROMANAGER', '"GOT A MINUTE?" ARRIVES AS A CALENDAR INVITE.', '#b48cff'],
+        [SP.ask, 'ASKS', 'RED ONES HURT. INTERNS GET FRIENDLY GREEN ONES.', '#ff5a5f'],
+        [SP.mm.R, 'THE MICROMANAGER', '"GOT A MINUTE?" HATCHES FROM AN INVITE AND HUNTS YOU.', '#b48cff'],
         [SP.credit[0].R, 'THE CREDIT TAKERS', '"GREAT WORK, TEAM!" UNDO YOUR BOXES. CATCH THEM.', '#7ae582'],
-        [SP.holiday, 'COMPANY HOLIDAY', 'EVERYBODY FREEZE. EVEN MANAGEMENT.', '#2ec27e'],
+        [SP.holiday, 'COMPANY HOLIDAY', 'GRAB IT AND EVERYBODY FREEZES. EVEN MANAGEMENT.', '#2ec27e'],
         [null, 'THE FAST TRACK', 'RIDE IT TO THE TOP. MICROMANAGERS CAN\'T.', '#ffd23f'],
       ];
       rows.forEach(([img, name, quote, col], i) => {
         if (t < 0.4 + i * 0.7) return;
         const y = 46 + i * 33;
-        if (img) ctx.drawImage(img, 46 - Math.floor(img.width / 2), y + 10 - img.height);
+        if (img) ctx.drawImage(img, 46 - Math.floor(img.width / 2), y + (img.height > 30 ? 22 : 14) - img.height);
         else { ctx.fillStyle = '#1b1b26'; U.roundRect(ctx, 33, y + 2, 26, 7, 3); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.fillRect(35, y + 3, 22, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(41, y + 6, 3, 2); }
         F.draw(ctx, name, 72, y - 2, { ps: 2, color: col });
         F.wrap(quote, 300).forEach((l, j) => F.draw(ctx, l, 72, y + 11 + j * 7, { color: '#e8e8f0' }));
