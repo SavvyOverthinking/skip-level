@@ -1,5 +1,9 @@
 # SKIP LEVEL
 
+[![Skip Level teaser: the intern climbs eight floors, meets the Micromanager, and gets acquired](media/teaser.gif)](https://savvyoverthinking.github.io/skip-level/media/skip-level-teaser.mp4)
+
+**[🔊 Watch the full teaser with sound](https://savvyoverthinking.github.io/skip-level/media/skip-level-teaser.mp4)** (2:20)
+
 **Climb the org chart.** An arcade game about corporate life. Hop every box on the org chart to endorse it, then hop the department head to get promoted. Eight floors, from the intern pit to the Boardroom. A sequel to *Bored Ball*.
 
 ### [▶ Play it in your browser](https://savvyoverthinking.github.io/skip-level/)
@@ -69,7 +73,7 @@ node tools/bundle.mjs           # writes dist/skip-level.html
 
 ## How it's built
 
-Plain JavaScript, no framework. The playfield is a 384×288 canvas, upscaled through a WebGL CRT shader (curvature, scanlines, aperture grille, bloom) with a plain 2D fallback. Sound and music are synthesized live with Web Audio. There are no audio or image files.
+Plain JavaScript, no framework. The playfield is a 384×288 canvas, upscaled through a WebGL CRT shader (curvature, scanlines, aperture grille, bloom) with a plain 2D fallback. Sound and music are synthesized live with Web Audio. The game uses no audio or image files (`media/` is just the teaser).
 
 | File | What it does |
 |---|---|
@@ -110,4 +114,4 @@ SL.debug.sim(60)    // simulate 60 seconds instantly
 
 ## Credits
 
-Game design by Marc (SavvyOverthinking). Code written with Claude. Every character is an original. No coffee was harmed, though several Micromanagers were reassigned.
+Game design by Marc (SavvyOverthinking). Code written with Claude. Teaser music by Marc, made with Suno from a chiptune theme written for the game. Every character is an original. No coffee was harmed, though several Micromanagers were reassigned.
